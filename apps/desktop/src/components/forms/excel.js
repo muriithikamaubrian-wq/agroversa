@@ -2,7 +2,7 @@
 // Uses a minimal CSV parser (no dependencies) and generates downloadable CSV files.
 // For .xlsx files, uses SheetJS if available, otherwise falls back to CSV.
 
-function parseCSV(text){const rows=[],len=text.length;let i=0,row=[],field='';let inQuotes=false;while(i<len){const c=text[i];if(inQuotes){if(c==='"'){if(text[i+1]==='"'){field+='"';i+=2}else{inQuotes=false;i++}}else{field+=c;i++}}else{if(c==='"'){inQuotes=true;i++}else if(c==='\n'){row.push(field);rows.push(row);row=[];field='';i++}else if(c==='\r'){i++}else if(c===','){row.push(field);field='';i++}else{field+=c;i++}}if(field||row.length){row.push(field);rows.push(row)}return rows.filter(r=>r.length&&r.some(c=>c.trim()))}
+function parseCSV(text){const rows=[],len=text.length;let i=0,row=[],field='';let inQuotes=false;while(i<len){const c=text[i];if(inQuotes){if(c==='"'){if(text[i+1]==='"'){field+='"';i+=2}else{inQuotes=false;i++}}else{field+=c;i++}}else{if(c==='"'){inQuotes=true;i++}else if(c==='\n'){row.push(field);rows.push(row);row=[];field='';i++}else if(c==='\r'){i++}else if(c===','){row.push(field);field='';i++}else{field+=c;i++}}}if(field||row.length){row.push(field);rows.push(row)}return rows.filter(r=>r.length&&r.some(c=>c.trim()))}
 
 function toCSV(rows){return rows.map(r=>r.map(c=>{c=String(c??'');return c.includes(',')||c.includes('"')||c.includes('\n')?'"'+c.replace(/"/g,'""')+'"':c}).join(',')).join('\n')}
 
