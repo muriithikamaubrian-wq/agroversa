@@ -152,7 +152,7 @@ function syncChip() {
     failed: ['retry', 'bad']
   };
   const [label, cls] = map[SYNC_STATUS] || ['—', 'mut'];
-  return `<span class="chip ${cls}" style="font-size:11px;padding:2px 8px" onclick="syncRun()" title="${E(detail||'')}" role="button" tabindex="0">${E(label)}</span>`;
+  return `<span class="chip ${cls}" style="font-size:11px;padding:2px 8px" onclick="syncRun()" title="${E((SYNC_HISTORY[0]||{}).detail||'')}" role="button" tabindex="0">${E(label)}</span>`;
 }
 
 // Get linked devices from server
