@@ -5,5 +5,26 @@
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2d6a43"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AgroVersa"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>/*STYLES*/</style></head><body><div id="root"></div><div id="md" onclick="if(event.target==this)closeM()"></div>
+<script>
+(function(){
+  function show(msg){
+    var root=document.getElementById('root');
+    if(root&&root.innerHTML.trim())return;            // app drew something: stay out of the way
+    if(document.getElementById('bootErr'))return;
+    var d=document.createElement('div');d.id='bootErr';
+    d.style.cssText='position:fixed;inset:0;z-index:9999;background:#101a16;color:#e8f0ea;padding:24px;overflow:auto;font:14px system-ui,sans-serif';
+    d.innerHTML='<h2 style="margin:0 0 8px">AgroVersa could not start</h2><p style="opacity:.8;margin:0 0 12px">Your data is still saved on this device. Send this message to get it fixed:</p><pre id="bootMsg" style="white-space:pre-wrap;background:#0b1310;padding:12px;border-radius:8px;color:#ffb4a8"></pre><p><button id="bootBk">Download backup of my data</button> <button id="bootRl">Clear app cache and reload</button></p>';
+    document.body.appendChild(d);document.getElementById('bootMsg').textContent=msg;
+    document.getElementById('bootBk').onclick=function(){var o={};try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);o[k]=localStorage.getItem(k)}}catch(e){o.error=String(e)}
+      var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='agroversa-backup.json';a.click()};
+    document.getElementById('bootRl').onclick=function(){var p=[];
+      if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}));
+      if(window.caches)p.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}));
+      Promise.all(p).then(function(){location.reload()},function(){location.reload()})};
+  }
+  addEventListener('error',function(e){show((e.message||'Error')+'\n'+(e.filename||'')+':'+(e.lineno||'')+':'+(e.colno||'')+'\n'+((e.error&&e.error.stack)||''))});
+  addEventListener('unhandledrejection',function(e){show('Unhandled promise rejection: '+((e.reason&&(e.reason.stack||e.reason.message))||e.reason))});
+})();
+</script>
 <script>/*SCRIPT*/</script>
 <script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')==0)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script></body></html>
