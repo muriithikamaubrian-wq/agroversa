@@ -1,5 +1,10 @@
 // Pattern pad, forgot password, device unlock and fingerprint sign-in.
 let PT=[],PCB=null,FU='';
+// Probed once at load: is a user-verifying platform authenticator (fingerprint / screen lock)
+// available on THIS device? null = still checking, true = yes, false = no. Fingerprint
+// buttons hide when false so users on devices without biometrics don't get stuck.
+let FP_PLATFORM=null;
+if(window.PublicKeyCredential&&typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable==='function'){PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(a=>{FP_PLATFORM=a})}
 const patHtml=()=>`<div class="pgrid">${[...Array(9).keys()].map(i=>`<button type="button" class="pd ${PT.includes(i)?'on':''}" onclick="patTap(${i})" aria-label="Dot ${i+1}">${PT.includes(i)?PT.indexOf(i)+1:''}</button>`).join('')}</div>`;
 function patModal(t,cb){PT=[];PCB=cb;modal(`<h3>${t}</h3><div id="pa">${patHtml()}</div><p class="mut" style="margin:6px 0;text-align:center">Tap at least 4 dots in order.</p><div class="bad" id="pm2"></div><div class="row" style="justify-content:flex-end"><button onclick="PT=[];document.getElementById('pa').innerHTML=patHtml()">Clear</button><button onclick="closeM()">Cancel</button><button class="pri" onclick="patGo()">Continue</button></div>`)}
 function patTap(i){if(!PT.includes(i))PT.push(i);document.getElementById('pa').innerHTML=patHtml()}
@@ -13,7 +18,7 @@ async function fpDev(){try{const u=users().find(x=>x.un==FU),id=Uint8Array.from(
 function fpPat(){patModal('Draw your recovery pattern',async s=>{const u=users().find(x=>x.un==FU),h=await hashPw(s,u.pat.salt);if(h.hash!=u.pat.hash)return 'That pattern is not correct.';fpNew();return ''})}
 function fpNew(){modal(`<h3>New password</h3><label>New password<input id="np" type="password" autocomplete="new-password" style="width:100%"></label><label>Confirm password<input id="nc" type="password" autocomplete="new-password" style="width:100%"></label><div class="bad" id="fm"></div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="pri" onclick="fpSave()">Reset password</button></div>`)}
 async function fpSave(){const n=$('#np').value,c=$('#nc').value,m=$('#fm');if(n.length<8||!/[a-zA-Z]/.test(n)||!/\d/.test(n))return m.textContent='Use 8 or more characters with a letter and a number.';if(n!=c)return m.textContent='Passwords do not match.';const us=users(),u=us.find(x=>x.un==FU),h=await hashPw(n);u.salt=h.salt;u.hash=h.hash;ls.set('av_users',JSON.stringify(us));closeM();setErr({form:'Password reset. Sign in with your new password.'})}
-const fpAvail=()=>{const u=users().find(x=>x.un==ls.get('av_last'));return !!(u&&u.fp)};
+const fpAvail=()=>{const u=users().find(x=>x.un==ls.get('av_last'));return !!(u&&u.fp&&FP_PLATFORM!==false)};
 async function fpSetup(){const m=document.getElementById('fpm');try{if(!window.PublicKeyCredential)throw 0;const c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'AgroVersa'},user:{id:new TextEncoder().encode(U),name:U,displayName:U},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},timeout:60000}});const us=users(),u=us.find(x=>x.un==U);u.fp=btoa(String.fromCharCode(...new Uint8Array(c.rawId)));ls.set('av_users',JSON.stringify(us));ls.set('av_last',U);render()}catch(e){m.className='bad';m.textContent='Fingerprint could not be set up here. Check that your device has a fingerprint or screen lock set and that this page is allowed to use it.'}}
 function fpOff(){const us=users(),u=us.find(x=>x.un==U);delete u.fp;ls.set('av_users',JSON.stringify(us));render()}
 // Shared fingerprint verification for a user object. Returns true/false, never throws.
@@ -22,7 +27,7 @@ async function fpVerify(u){
   if(!u||!u.fp||!window.PublicKeyCredential)return false;
   try{
     const id=Uint8Array.from(atob(u.fp),c=>c.charCodeAt(0));
-    await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id}],userVerification:'required',timeout:60000}});
+    await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id}],userVerification:'preferred',timeout:60000}});
     return true
   }catch(e){return false}
 }
